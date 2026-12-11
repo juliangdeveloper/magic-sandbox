@@ -1,6 +1,6 @@
 import * as THREE from "./three.module.min.js";
 
-const APP_VERSION = "0.2.0";
+const APP_VERSION = "0.2.1";
 const LS_SKILLS = "ms_skills_v2";
 const LS_SETTINGS = "ms_settings_v2";
 const LS_SKILLS_V1 = "ms_skills_v1";
@@ -35,7 +35,8 @@ function defaultMatrix() {
 const TARGETS = [
   { id: "self", label: "Uno mismo" },
   { id: "locked", label: "Objetivo fijado" },
-  { id: "floor", label: "Punto o zona del piso" }
+  { id: "floor", label: "Punto o zona del piso" },
+  { id: "contact", label: "Al contacto" }
 ];
 const STATUS_OPTS = ["burn", "freeze", "shock", "poison", "bleed", "stun", "immobilize", "slow"];
 const PROPS = [
@@ -53,7 +54,7 @@ const PROP_FACTOR = { hp: 1, stamina: 0.5, mass: 0.4, speed: 0.6, damage: 0.8, d
 function defaultSettings() {
   return {
     maxStamina: 1000, regen: 50, comboFactor: 0.5,
-    weights: { damage: 2, projectile: 10, push: 2, status: 6, selfMove: 6, camera: 0, telekinesis: 40, mind: 10, illusion: 10, zone: 12, shield: 8, properties: 6, createMass: 10, element: 0 },
+    weights: { damage: 2, projectile: 10, push: 2, status: 6, selfMove: 6, camera: 0, telekinesis: 40, mind: 10, illusion: 10, zone: 12, shield: 8, properties: 6, createMass: 10 },
     masses: { player: 70, rock5: 5, rock50: 50, rock300: 300, dummy: 80, monster: 400 },
     impactFactor: 0.04, parryWindow: 0.4,
     playerHP: 200, dummyHP: 100, monsterHP: 400, hpRegen: 5,
@@ -91,8 +92,7 @@ const PIECE_TYPES = {
   zone: { label: "Zona", group: "control", fields: [["cooldown", "Enfriamiento (s)", "number"], ["kind", "Tipo", "select", ["fire", "gravity", "slow"]], ["radius", "Radio", "number"], ["duration", "Duración (s)", "number"], ["dps", "Daño por segundo", "number"]] },
   shield: { label: "Escudo y reflejo", group: "control", fields: [["cooldown", "Enfriamiento (s)", "number"], ["absorb", "Absorción", "number"], ["duration", "Duración (s)", "number"], ["reflect", "Reflejo %", "number"]] },
   properties: { label: "Propiedades", group: "propiedades", fields: [["cooldown", "Enfriamiento (s)", "number"], ["property", "Propiedad", "select", PROPS.map(function (p) { return p.id; })], ["op", "Operación", "select", ["read", "add", "sub"]], ["mode", "Modo", "select", ["value", "pct"]], ["timing", "Momento", "select", ["instant", "persec"]], ["value", "Valor", "number"], ["duration", "Duración (s)", "number"], ["state", "Estado (para estados)", "select", STATUS_OPTS]] },
-  createMass: { label: "Creación de masa", group: "creacion", fields: [["cooldown", "Enfriamiento (s)", "number"], ["form", "Forma", "select", ["rock", "wall", "platform", "minion"]], ["mass", "Masa (kg)", "number"], ["duration", "Duración (s)", "number"]] },
-  element: { label: "Elemento", group: "creacion", fields: [["cooldown", "Enfriamiento (s)", "number"], ["element", "Elemento", "select", ELEMENTS.map(function (e) { return e.id; })]] }
+  createMass: { label: "Creación de masa", group: "creacion", fields: [["cooldown", "Enfriamiento (s)", "number"], ["form", "Forma", "select", ["rock", "wall", "platform", "minion"]], ["element", "Elemento", "select", ELEMENTS.map(function (e) { return e.id; })], ["mass", "Masa (kg)", "number"], ["duration", "Duración (s)", "number"]] }
 };
 
 const PIECE_DEFAULTS = {
@@ -108,8 +108,7 @@ const PIECE_DEFAULTS = {
   zone: { type: "zone", cooldown: 5, kind: "fire", radius: 3, duration: 6, dps: 5 },
   shield: { type: "shield", cooldown: 6, absorb: 40, duration: 5, reflect: 30 },
   properties: { type: "properties", cooldown: 3, property: "hp", op: "add", mode: "value", timing: "instant", value: 10, duration: 6, state: "burn" },
-  createMass: { type: "createMass", cooldown: 2, form: "rock", mass: 50, duration: 10 },
-  element: { type: "element", cooldown: 0, element: "fire" }
+  createMass: { type: "createMass", cooldown: 2, form: "rock", element: "physical", mass: 50, duration: 10 }
 };
 
 function dp(type, target, over) {
@@ -131,17 +130,17 @@ function defaultSkills() {
   add("guard", "Guardia", "h", true, [dp("shield", "self", { absorb: 0, duration: 0.4, reflect: 0, cooldown: 1 })]);
   add("dodge", "Esquiva", "c", true, [dp("selfMove", "self", { kind: "dash", dir: 1, speed: 13, distance: 4, cooldown: 1.2 })]);
   add("counter", "Contraataque", "", false, [dp("damage", "locked", { amount: 18, cooldown: 0 }), dp("push", "locked", { force: 6, cooldown: 0 })]);
-  add("fireball", "Orbe Carmesí", "1", true, [dp("element", "floor", { element: "fire" }), dp("projectile", "floor", { speed: 14, size: 0.35, cooldown: 2 }), dp("damage", "locked", { amount: 16, cooldown: 0.4 }), dp("status", "locked", { status: "burn", duration: 4, dps: 3, cooldown: 2 })]);
+  add("fireball", "Orbe Carmesí", "1", true, [dp("createMass", "floor", { element: "fire" }), dp("projectile", "floor", { speed: 14, size: 0.35, cooldown: 2 }), dp("damage", "contact", { amount: 16, cooldown: 0.4 }), dp("status", "contact", { status: "burn", duration: 4, dps: 3, cooldown: 2 })]);
   add("rising", "Puño Ascendente", "2", false, [dp("selfMove", "self", { kind: "jump", speed: 9, cooldown: 2 }), dp("damage", "locked", { amount: 14, cooldown: 0.4 }), dp("push", "locked", { force: 5, cooldown: 0.5 })]);
   add("spiral", "Remolino", "3", false, [dp("selfMove", "self", { kind: "dash", speed: 10, distance: 5, cooldown: 2.5 }), dp("damage", "locked", { amount: 12, cooldown: 0.4 }), dp("push", "locked", { force: 7, cooldown: 0.5 })]);
-  add("beam", "Onda Total", "4", true, [dp("element", "floor", { element: "arcane" }), dp("projectile", "floor", { speed: 10, size: 0.9, cooldown: 5 }), dp("damage", "locked", { amount: 45, cooldown: 0.5 }), dp("push", "locked", { force: 8, cooldown: 0.5 })]);
+  add("beam", "Onda Total", "4", true, [dp("createMass", "floor", { element: "arcane" }), dp("projectile", "floor", { speed: 10, size: 0.9, cooldown: 5 }), dp("damage", "contact", { amount: 45, cooldown: 0.5 }), dp("push", "contact", { force: 8, cooldown: 0.5 })]);
   add("blink", "Parpadeo", "5", false, [dp("selfMove", "self", { kind: "teleport", speed: 0, distance: 8, cooldown: 3 })]);
   add("surge", "Empuje Vital", "6", false, [dp("properties", "self", { property: "damage", op: "add", mode: "pct", timing: "instant", value: 60, duration: 8, cooldown: 8 }), dp("properties", "self", { property: "speed", op: "add", mode: "pct", timing: "instant", value: 40, duration: 8, cooldown: 0 })]);
-  add("flame", "Llama Viva", "7", false, [dp("element", "floor", { element: "fire" }), dp("damage", "locked", { amount: 8, cooldown: 0.4 }), dp("status", "locked", { status: "burn", duration: 5, dps: 5, cooldown: 2 })]);
-  add("frost", "Puño Helado", "8", false, [dp("element", "floor", { element: "water" }), dp("damage", "locked", { amount: 10, cooldown: 0.4 }), dp("status", "locked", { status: "freeze", duration: 2, dps: 0, cooldown: 3 })]);
-  add("earthhand", "Mano de Tierra", "9", false, [dp("element", "floor", { element: "earth" }), dp("damage", "locked", { amount: 10, cooldown: 0.4 }), dp("push", "locked", { force: 14, cooldown: 0.5 })]);
-  add("wind", "Viento Cortante", "0", false, [dp("element", "floor", { element: "air" }), dp("damage", "locked", { amount: 8, cooldown: 0.4 }), dp("push", "locked", { force: 10, cooldown: 0.5 }), dp("status", "locked", { status: "slow", duration: 3, dps: 0, cooldown: 2 })]);
-  add("orb", "Esfera Giratoria", "q", true, [dp("element", "floor", { element: "arcane" }), dp("projectile", "floor", { speed: 9, size: 0.5, cooldown: 3 }), dp("damage", "locked", { amount: 22, cooldown: 0.5 }), dp("push", "locked", { force: 5, cooldown: 0.5 })]);
+  add("flame", "Llama Viva", "7", false, [dp("createMass", "floor", { element: "fire" }), dp("damage", "locked", { amount: 8, cooldown: 0.4 }), dp("status", "locked", { status: "burn", duration: 5, dps: 5, cooldown: 2 })]);
+  add("frost", "Puño Helado", "8", false, [dp("createMass", "floor", { element: "water" }), dp("damage", "locked", { amount: 10, cooldown: 0.4 }), dp("status", "locked", { status: "freeze", duration: 2, dps: 0, cooldown: 3 })]);
+  add("earthhand", "Mano de Tierra", "9", false, [dp("createMass", "floor", { element: "earth" }), dp("damage", "locked", { amount: 10, cooldown: 0.4 }), dp("push", "locked", { force: 14, cooldown: 0.5 })]);
+  add("wind", "Viento Cortante", "0", false, [dp("createMass", "floor", { element: "air" }), dp("damage", "locked", { amount: 8, cooldown: 0.4 }), dp("push", "locked", { force: 10, cooldown: 0.5 }), dp("status", "locked", { status: "slow", duration: 3, dps: 0, cooldown: 2 })]);
+  add("orb", "Esfera Giratoria", "q", true, [dp("createMass", "floor", { element: "arcane" }), dp("projectile", "floor", { speed: 9, size: 0.5, cooldown: 3 }), dp("damage", "contact", { amount: 22, cooldown: 0.5 }), dp("push", "contact", { force: 5, cooldown: 0.5 })]);
   add("heal", "Curación", "e", false, [dp("properties", "self", { property: "hp", op: "add", mode: "value", timing: "instant", value: 40, duration: 0, cooldown: 6 })]);
   add("ward", "Escudo", "r", false, [dp("shield", "self", { absorb: 40, duration: 5, reflect: 30, cooldown: 6 })]);
   add("tk", "Telequinesis", "t", true, [dp("telekinesis", "locked", { kind: "hold", speed: 10, cooldown: 0.2 })]);
@@ -154,8 +153,8 @@ function defaultSkills() {
   add("confuse", "Confusión", "n", false, [dp("mind", "locked", { kind: "confusion", duration: 4, cooldown: 5 })]);
   add("lock", "Fijar objetivo", "l", true, []);
   add("steal", "Robar vida", "k", true, [dp("properties", "locked", { property: "hp", op: "sub", mode: "value", timing: "instant", value: 10, duration: 0, cooldown: 2 }), dp("properties", "self", { property: "hp", op: "add", mode: "value", timing: "instant", value: 10, duration: 0, cooldown: 0 })]);
-  add("createrock", "Crear roca", "i", false, [dp("createMass", "floor", { form: "rock", mass: 50, duration: 10, cooldown: 2 }), dp("element", "floor", { element: "earth" })]);
-  add("minion", "Invocar minion", "j", false, [dp("createMass", "floor", { form: "minion", mass: 30, duration: 12, cooldown: 2 }), dp("element", "floor", { element: "arcane" })]);
+  add("createrock", "Crear roca", "i", false, [dp("createMass", "floor", { form: "rock", element: "earth", mass: 50, duration: 10, cooldown: 2 })]);
+  add("minion", "Invocar minion", "j", false, [dp("createMass", "floor", { form: "minion", element: "arcane", mass: 30, duration: 12, cooldown: 2 })]);
   return S;
 }
 
@@ -181,16 +180,38 @@ function migrateSettings(old) {
   return out;
 }
 
+function migrateElementToMass(list) {
+  if (!Array.isArray(list)) return list;
+  return list.map((s) => {
+    if (!s || typeof s !== "object" || !Array.isArray(s.pieces)) return s;
+    const idxs = [];
+    s.pieces.forEach((p, i) => { if (p && p.type === "element") idxs.push(i); });
+    if (!idxs.length) return s;
+    const elVal = (s.pieces[idxs[0]] && s.pieces[idxs[0]].element) || "physical";
+    const cs = { ...s, pieces: s.pieces.slice() };
+    const cmIdx = cs.pieces.findIndex((p) => p && p.type === "createMass");
+    if (cmIdx !== -1) {
+      cs.pieces[cmIdx] = { ...cs.pieces[cmIdx], element: cs.pieces[cmIdx].element || elVal };
+      cs.pieces = cs.pieces.filter((p) => !p || p.type !== "element");
+    } else {
+      const first = s.pieces[idxs[0]];
+      cs.pieces[idxs[0]] = dp("createMass", (first && first.target) || "floor", { element: elVal });
+      cs.pieces = cs.pieces.filter((p, i) => i === idxs[0] || !p || p.type !== "element");
+    }
+    return cs;
+  });
+}
+
 function migrateSkills(old) {
   if (!Array.isArray(old) || !old.length) return defaultSkills();
-  const tmap = { self: "self", enemy: "locked", aim: "floor", floor: "floor" };
+  const tmap = { self: "self", enemy: "locked", aim: "floor", floor: "floor", contact: "contact" };
   const out = [];
   for (const s of old) {
     if (!s || typeof s !== "object" || !s.id) continue;
     const t = tmap[s.target] || "self";
     const pieces = [];
     if (s.element && s.element !== "physical" && s.element !== "") {
-      pieces.push(dp("element", "floor", { element: s.element }));
+      pieces.push(dp("createMass", "floor", { element: s.element }));
     }
     const n = Array.isArray(s.pieces) ? s.pieces.length : 0;
     const perCd = n > 0 ? (s.cooldown || 0) / n : 0;
@@ -223,7 +244,7 @@ function migrateSkills(old) {
   const ids = new Set(out.map((s) => s.id));
   for (const d of defs) if (!ids.has(d.id)) out.push(d);
   if (!out.length) return defs;
-  return out;
+  return migrateElementToMass(out);
 }
 
 let settings = migrateSettings(loadJSON(LS_SETTINGS, loadJSON(LS_SETTINGS_V1, null)));
@@ -231,11 +252,16 @@ let skills = loadJSON(LS_SKILLS, null);
 if (!Array.isArray(skills) || !skills.length) {
   skills = migrateSkills(loadJSON(LS_SKILLS_V1, null));
   saveJSON(LS_SKILLS, skills);
+} else {
+  const before = JSON.stringify(skills);
+  skills = migrateElementToMass(skills);
+  if (JSON.stringify(skills) !== before) saveJSON(LS_SKILLS, skills);
 }
 saveJSON(LS_SETTINGS, settings);
 
 const P = { hp: settings.playerHP, maxHp: settings.playerHP, stamina: settings.maxStamina, pos: new THREE.Vector3(0, 0, 8), vel: new THREE.Vector3(), yaw: Math.PI, pitch: 0, vy: 0, grounded: true, iframes: 0, shield: 0, shieldReflect: 0, shieldT: 0, parryT: 0, invisibleT: 0, statuses: {}, lastSeen: new THREE.Vector3(), confT: 0, dashVel: new THREE.Vector3(), dashT: 0, propMods: [] };
-const G = { paused: false, enemy: null, rocks: [], minions: [], decoys: [], projectiles: [], zones: [], effects: [], active: {}, cooldowns: {}, time: 0, editing: null, lastTested: null, keys: {}, joy: { x: 0, y: 0, active: false }, joyCam: { x: 0, y: 0, active: false }, touchMode: false, winner: "", lockOn: false, lockTarget: null, lockSkillId: null, editorCollapsed: false, listOpen: true, detailOpen: true, readT: 0 };
+const G = { paused: false, enemy: null, rocks: [], minions: [], decoys: [], projectiles: [], zones: [], effects: [], active: {}, cooldowns: {}, time: 0, editing: null, lastTested: null, keys: {}, joy: { x: 0, y: 0, active: false }, joyCam: { x: 0, y: 0, active: false }, touchMode: false, winner: "", lockOn: false, lockTarget: null, lockSkillId: null, editorCollapsed: false, listOpen: true, detailOpen: true, paletteOpen: true, readT: 0 };
+const pieceOpen = new WeakMap();
 
 function el(id) { return document.getElementById(id); }
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
@@ -246,8 +272,15 @@ function matrixMul(atk, def) { const row = settings.matrix && settings.matrix[at
 function skillById(id) { return skills.find((s) => s.id === id) || null; }
 function skillElement(skill) {
   if (!skill) return "physical";
-  const p = (skill.pieces || []).find((x) => x.type === "element");
+  if (skill.element) return skill.element;
+  const p = (skill.pieces || []).find((x) => x.type === "createMass");
   return p ? (p.element || "physical") : "physical";
+}
+function contactPiecesOf(skill, strictOnly) {
+  if (!skill || !Array.isArray(skill.pieces)) return [];
+  const list = skill.pieces.filter((p) => p && p.target === "contact" && ["damage", "status", "push", "properties", "mind"].indexOf(p.type) !== -1);
+  if (list.length || strictOnly) return list;
+  return skill.pieces.filter((p) => p && ["damage", "status", "push"].indexOf(p.type) !== -1);
 }
 function pieceCooldown(skill) {
   let s = 0;
@@ -289,7 +322,7 @@ function skillCost(skill) {
   if (skill.id === "lock") return { instant: 0, perSec: settings.lockPerSec || 15, cooldown: 0 };
   let instant = 0, perSec = 0, n = 0;
   for (const p of (skill.pieces || [])) {
-    if (p.type === "element" || p.type === "camera") continue;
+    if (p.type === "camera") continue;
     n++;
     if (p.type === "properties") {
       const c = propCostFor(p, targetMassFor(p));
@@ -685,10 +718,12 @@ function resolvePieceTarget(piece) {
     const pos = P.pos.clone().add(forwardVec().multiplyScalar(3));
     return { kind: "floor", pos };
   }
+  if (t === "contact") return { kind: "contact" };
   return { kind: "none" };
 }
 function floorPoint() { return P.pos.clone().add(forwardVec().multiplyScalar(3)); }
 function applyPiece(skill, p, tg) {
+  if (tg && tg.kind === "contact" && p.type !== "projectile") return;
   if (p.type === "damage") {
     const ed = effectiveDamage();
     const dmg = (p.amount || 0) * ed.mult + ed.add;
@@ -729,7 +764,30 @@ function applyPiece(skill, p, tg) {
         beep(300, 0.2);
       }
     }
-  } else if (p.type === "zone" || p.type === "shield" || p.type === "createMass" || p.type === "element") {
+  } else if (p.type === "zone" || p.type === "shield" || p.type === "createMass") {
+  }
+}
+function applyContactTo(kind, ref, pieces, element, fromPos) {
+  if (!pieces || !pieces.length) return;
+  const tg = { kind, ref: kind === "player" ? P : ref };
+  const ed = effectiveDamage();
+  for (const p of pieces) {
+    if (p.type === "damage") {
+      const dmg = (p.amount || 0) * ed.mult + ed.add;
+      if (kind === "enemy") dealDamageToEnemy(dmg, element);
+      else if (kind === "player") dealDamageToPlayer(dmg, element, fromPos);
+      else if (kind === "minion") dealDamageToMinion(ref, dmg, element);
+      else if (kind === "rock") pushRef(tg, (p.amount || 1) * 0.5, fromPos || P.pos);
+    } else if (p.type === "status") {
+      if (kind === "player") addStatus(P, p);
+      else if (ref) addStatus(ref, p);
+    } else if (p.type === "push") {
+      pushRef(tg, p.force || 0, fromPos || P.pos);
+    } else if (p.type === "properties") {
+      if (kind === "player" || ref) applyProperties(p, tg, null);
+    } else if (p.type === "mind") {
+      applyMind(p, tg);
+    }
   }
 }
 function applyMind(p, tg) {
@@ -767,7 +825,7 @@ function spawnProjectile(skill, p) {
   );
   m.position.copy(P.pos).add(new THREE.Vector3(0, 1.5, 0)).add(dir.clone().multiplyScalar(0.8));
   scene.add(m);
-  G.projectiles.push({ mesh: m, vel: dir.multiplyScalar(p.speed || settings.projectileSpeed), skill, life: 4, from: "player", size: p.size || 0.3 });
+  G.projectiles.push({ mesh: m, vel: dir.multiplyScalar(p.speed || settings.projectileSpeed), skill, life: 4, from: "player", size: p.size || 0.3, spawnPos: m.position.clone(), contactPieces: contactPiecesOf(skill) });
 }
 function launchEnemyProjectile(e, speed, dmg, element, size) {
   const dir = e.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0)).sub(P.pos.clone().add(new THREE.Vector3(0, 1.4, 0)));
@@ -796,33 +854,34 @@ function spawnZone(p, tg, skillId) {
   G.zones.push(z);
   return z;
 }
-function spawnCreated(p, tg, element) {
+function spawnCreated(p, tg, element, contactPieces) {
   const pos = tg.pos || floorPoint();
   const mass = Math.max(1, p.mass || 50);
-  const el = element || "earth";
+  const el = element || p.element || "earth";
   if (p.form === "minion") {
     const mesh = makeDummyMesh();
     mesh.scale.setScalar(0.7);
     mesh.position.set(pos.x, 0, pos.z);
     scene.add(mesh);
-    const m = { mesh, kind: "minion", name: "Minion", mass, element: el, hp: settings.minion.hp, maxHp: settings.minion.hp, vel: new THREE.Vector3(), statuses: {}, mind: null, mindT: 0, propMods: [], radius: 0.6, dead: false, ttl: p.duration || 12, thinkT: 0.5 };
+    const m = { mesh, kind: "minion", name: "Minion", mass, element: el, hp: settings.minion.hp, maxHp: settings.minion.hp, vel: new THREE.Vector3(), statuses: {}, mind: null, mindT: 0, propMods: [], radius: 0.6, dead: false, ttl: p.duration || 12, thinkT: 0.5, contactPieces: contactPieces || [], contactElement: el, _contactDone: [] };
     G.minions.push(m);
     return m;
   }
   let mesh;
   const sz = 0.35 + Math.cbrt(mass) * 0.22;
+  const massColor = el === "physical" || el === "earth" ? 0x99a0b0 : new THREE.Color(elementColor(el)).getHex();
   if (p.form === "wall") {
-    mesh = new THREE.Mesh(new THREE.BoxGeometry(sz * 2.4, sz * 2.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x8a7a66 }));
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(sz * 2.4, sz * 2.2, 0.6), new THREE.MeshLambertMaterial({ color: massColor }));
     mesh.position.set(pos.x, sz * 1.1, pos.z);
   } else if (p.form === "platform") {
-    mesh = new THREE.Mesh(new THREE.BoxGeometry(sz * 3, 0.35, sz * 3), new THREE.MeshLambertMaterial({ color: 0x7a8a99 }));
+    mesh = new THREE.Mesh(new THREE.BoxGeometry(sz * 3, 0.35, sz * 3), new THREE.MeshLambertMaterial({ color: massColor }));
     mesh.position.set(pos.x, 0.35, pos.z);
   } else {
-    mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(sz, 0), new THREE.MeshLambertMaterial({ color: 0x99a0b0 }));
+    mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(sz, 0), new THREE.MeshLambertMaterial({ color: massColor }));
     mesh.position.set(pos.x, sz * 0.8, pos.z);
   }
   scene.add(mesh);
-  const r = { mesh, kind: "rock", name: p.form === "wall" ? "Muro " + Math.round(mass) + " kg" : p.form === "platform" ? "Plataforma " + Math.round(mass) + " kg" : "Roca " + Math.round(mass) + " kg", mass, vel: new THREE.Vector3(), held: false, interactable: true, size: sz, expectY: mesh.position.y, ttl: p.duration || 10, propMods: [], statuses: {}, element: el };
+  const r = { mesh, kind: "rock", name: p.form === "wall" ? "Muro " + Math.round(mass) + " kg" : p.form === "platform" ? "Plataforma " + Math.round(mass) + " kg" : "Roca " + Math.round(mass) + " kg", mass, vel: new THREE.Vector3(), held: false, interactable: true, size: sz, expectY: mesh.position.y, ttl: p.duration || 10, propMods: [], statuses: {}, element: el, contactPieces: contactPieces || [], contactElement: el, _contactDone: [] };
   G.rocks.push(r);
   return r;
 }
@@ -889,10 +948,15 @@ function castSkill(skill, opts) {
   beep(440, 0.08);
   if (!opts.quiet) G.lastTested = skill.id;
   const toggle = isToggleSkill(skill);
+  const hasProjectile = (skill.pieces || []).some((x) => x.type === "projectile");
+  const contactPieces = contactPiecesOf(skill, true);
   for (const p of skill.pieces) {
     if (toggle && isContinuousPiece(p)) continue;
-    if (p.type === "createMass") { spawnCreated(p, resolvePieceTarget(p), skillElement(skill)); continue; }
-    if (p.type === "zone" || p.type === "shield" || p.type === "element") continue;
+    if (p.type === "createMass") {
+      if (!hasProjectile) spawnCreated(p, resolvePieceTarget(p), p.element || skillElement(skill), contactPieces);
+      continue;
+    }
+    if (p.type === "zone" || p.type === "shield") continue;
     if (p.type === "telekinesis" && (p.kind === "hold" || p.kind === "lift" || p.kind === "attract")) continue;
     if (p.type === "illusion" && p.kind === "invisible") continue;
     const tg = resolvePieceTarget(p);
@@ -1139,24 +1203,26 @@ function updateProjectiles(dt) {
     const pos = pr.mesh.position;
     let hit = false;
     if (pr.from === "player") {
-      const ed = effectiveDamage();
+      const carried = pr.contactPieces || contactPiecesOf(pr.skill);
+      const el = skillElement(pr.skill);
+      const awayFromSpawn = !pr.spawnPos || pos.distanceTo(pr.spawnPos) > 1.2;
       if (G.enemy && !G.enemy.dead && pos.distanceTo(G.enemy.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0))) < G.enemy.radius + pr.size + 0.4) {
-        const dmgP = pr.skill.pieces ? pr.skill.pieces.find((p) => p.type === "damage") : null;
-        const base = dmgP ? dmgP.amount : 0;
-        dealDamageToEnemy(base * ed.mult + ed.add, skillElement(pr.skill));
-        for (const p of (pr.skill.pieces || [])) if (p.type === "status") addStatus(G.enemy, p);
+        applyContactTo("enemy", G.enemy, carried, el, pos);
+        hit = true;
+      } else if (awayFromSpawn && pos.distanceTo(P.pos.clone().add(new THREE.Vector3(0, 1.4, 0))) < 0.7 + pr.size) {
+        applyContactTo("player", P, carried, el, pos);
         hit = true;
       } else {
         let hitMin = null;
         for (const m of G.minions) if (!m.dead && pos.distanceTo(m.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0))) < 0.6 + pr.size) { hitMin = m; break; }
         if (hitMin) {
-          const dmgP = pr.skill.pieces ? pr.skill.pieces.find((p) => p.type === "damage") : null;
-          dealDamageToMinion(hitMin, dmgP ? dmgP.amount : 0, skillElement(pr.skill));
+          applyContactTo("minion", hitMin, carried, el, pos);
           hit = true;
         } else {
           for (const rock of G.rocks) {
             if (pos.distanceTo(rock.mesh.position) < rock.size + pr.size) {
-              rock.vel.add(pr.vel.clone().normalize().multiplyScalar(4));
+              if (carried.length) applyContactTo("rock", rock, carried, el, pos);
+              else rock.vel.add(pr.vel.clone().normalize().multiplyScalar(4));
               hit = true;
               break;
             }
@@ -1252,6 +1318,16 @@ function updateRocks(dt) {
     if (rock.mesh.position.y > 10) rock.vel.y -= settings.gravity * dt;
     const rr = Math.hypot(rock.mesh.position.x, rock.mesh.position.z);
     if (rr > 24) { rock.mesh.position.x *= 24 / rr; rock.mesh.position.z *= 24 / rr; }
+    const tryContact = (kind, ref) => {
+      if (!rock.contactPieces || !rock.contactPieces.length || !ref) return;
+      if (!rock._contactDone) rock._contactDone = [];
+      if (rock._contactDone.indexOf(ref) !== -1) return;
+      rock._contactDone.push(ref);
+      applyContactTo(kind, ref, rock.contactPieces, rock.contactElement || rock.element || "physical", rock.mesh.position);
+    };
+    if (G.enemy && !G.enemy.dead && dist2d(rock.mesh.position, G.enemy.mesh.position) < G.enemy.radius + rock.size) tryContact("enemy", G.enemy);
+    if (dist2d(rock.mesh.position, P.pos) < rock.size + 0.8) tryContact("player", P);
+    for (const m of G.minions) if (!m.dead && dist2d(rock.mesh.position, m.mesh.position) < rock.size + 0.6) tryContact("minion", m);
     if (G.enemy && !G.enemy.dead && rock.vel.length() > 3 && dist2d(rock.mesh.position, G.enemy.mesh.position) < G.enemy.radius + 0.5) {
       const spd = rock.vel.length();
       const dmg = rock.mass * spd * settings.impactFactor * matrixMul(rock.element || "physical", G.enemy.element);
@@ -1571,14 +1647,20 @@ function renderEditor() {
   ci.textContent = "Costo: " + cost.instant.toFixed(1) + " instantáneo, " + cost.perSec.toFixed(1) + " por segundo · Enfriamiento: " + cost.cooldown.toFixed(1) + " s";
   detail.appendChild(ci);
   detail.appendChild(document.createElement("hr"));
-  const palTitle = document.createElement("p");
-  palTitle.className = "mini";
-  palTitle.textContent = "Agregar pieza";
-  detail.appendChild(palTitle);
+  const palHead = document.createElement("button");
+  palHead.className = "secHead";
+  palHead.id = "addPiecesToggle";
+  palHead.textContent = (G.paletteOpen ? "▾ Agregar pieza" : "▸ Agregar pieza");
+  palHead.addEventListener("click", () => { G.paletteOpen = !G.paletteOpen; renderEditor(); });
+  detail.appendChild(palHead);
+  const palWrap = document.createElement("div");
+  palWrap.id = "addPiecesWrap";
+  palWrap.style.display = G.paletteOpen ? "block" : "none";
+  detail.appendChild(palWrap);
   const pal = document.createElement("div");
   pal.className = "piecePalette";
   pal.id = "piecePalette";
-  detail.appendChild(pal);
+  palWrap.appendChild(pal);
   for (const g of PIECE_GROUPS) {
     const gh = document.createElement("div");
     gh.className = "pieceGroup";
@@ -1591,15 +1673,10 @@ function renderEditor() {
       btn.dataset.piece = t;
       btn.textContent = PIECE_TYPES[t].label;
       btn.addEventListener("click", () => {
-        const np = dp(t, t === "createMass" || t === "element" ? "floor" : "self", {});
+        const np = dp(t, t === "createMass" ? "floor" : "self", {});
         s.pieces.push(np);
         saveSkills();
         renderEditor();
-        const d2 = el("skillDetailWrap");
-        if (d2) {
-          d2.style.display = "block";
-          G.detailOpen = true;
-        }
       });
       pal.appendChild(btn);
     }
@@ -1644,10 +1721,11 @@ function renderPiece(host, skill, idx) {
   head.className = "row";
   const tog = document.createElement("button");
   tog.className = "pieceToggle";
-  tog.textContent = "▾";
+  const isOpen = pieceOpen.get(p) === true;
+  tog.textContent = isOpen ? "▾" : "▸";
   const nm = document.createElement("div");
   nm.className = "nm";
-  nm.textContent = spec.label;
+  nm.textContent = spec.label + (p.type === "createMass" ? " · " + elementName(p.element || "physical") : "");
   const del = document.createElement("button");
   del.className = "chip";
   del.textContent = "Quitar";
@@ -1658,11 +1736,13 @@ function renderPiece(host, skill, idx) {
   box.appendChild(head);
   const fields = document.createElement("div");
   fields.className = "pieceFields";
+  fields.style.display = isOpen ? "block" : "none";
   box.appendChild(fields);
   tog.addEventListener("click", () => {
     const open = fields.style.display !== "none";
     fields.style.display = open ? "none" : "block";
     tog.textContent = open ? "▸" : "▾";
+    pieceOpen.set(p, !open);
   });
   fields.appendChild(fieldRow("Tipo", (() => {
     const sel = document.createElement("select");
