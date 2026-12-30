@@ -6,7 +6,7 @@
 
 3D low-poly first-person combat sandbox. Build your skills piece by piece, lock the target, steal life, read stats, and create rocks and minions that fight for you.
 
-Versión v0.2.1. Se muestra en el juego y viaja en el caché del service worker, el manifest y cada `?v=`.
+Versión v0.2.2. Se muestra en el juego y viaja en el caché del service worker, el manifest y cada `?v=`.
 
 <img src="assets/screenshot.png" alt="Magic Sandbox" width="640">
 

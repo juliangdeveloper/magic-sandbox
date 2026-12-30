@@ -1,11 +1,10 @@
 import * as THREE from "./three.module.min.js";
 
-const APP_VERSION = "0.2.1";
+const APP_VERSION = "0.2.2";
 const LS_SKILLS = "ms_skills_v2";
 const LS_SETTINGS = "ms_settings_v2";
 const LS_SKILLS_V1 = "ms_skills_v1";
 const LS_SETTINGS_V1 = "ms_settings_v1";
-const LS_META = "meta.v1.magic-sandbox";
 
 const ELEMENTS = [
   { id: "physical", name: "Físico", color: "#d9d9e6" },
@@ -1912,7 +1911,6 @@ function setupTouch() {
   }
   if (isTouch()) showTouch();
   window.addEventListener("touchstart", showTouch, { once: true, passive: true });
-  let joyId = null, camId = null;
   function bindStick(hostEl, knobEl, idName, onSet) {
     let sid = null;
     const setKnob = (dx, dy) => { knobEl.style.transform = "translate(" + dx + "px," + dy + "px)"; };

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Magic Sandbox v0.2.1</title>
+<title>Magic Sandbox v0.2.2</title>
 <meta name="description" content="Magic Sandbox: sandbox 3D de combate con skills combinables. Arma tus magias pieza por pieza y prueba contra el Dummy o el Rock monster.">
 <meta name="theme-color" content="#0b0e1a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.json?v=0.2.1">
+<link rel="manifest" href="manifest.json?v=0.2.2">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body { height:100%; overflow:hidden; }
@@ -107,7 +107,7 @@ table.mx th { font-size:8px; padding:2px; }
 </head>
 <body>
 <div id="scene"></div>
-<div class="hud" id="topbar"><div id="brand">Magic Sandbox <small>v0.2.1</small></div><button id="pauseBtn" aria-label="Pausa">II</button></div>
+<div class="hud" id="topbar"><div id="brand">Magic Sandbox <small>v0.2.2</small></div><button id="pauseBtn" aria-label="Pausa">II</button></div>
 <div class="hud" id="bars"><div class="barLabel">Vida</div><div class="bar"><i id="hpFill"></i></div><div class="barLabel">Aguante</div><div class="bar"><i id="stFill"></i></div></div>
 <div class="hud" id="enemyBar" style="display:none"><div id="enemyName"></div><div class="bar"><i id="enemyFill"></i></div></div>
 <div class="hud" id="cross"></div>
@@ -121,8 +121,8 @@ table.mx th { font-size:8px; padding:2px; }
 <div class="panelWrap" id="panelEnemy"><div class="panel"><div class="panelHead"><b>Elegir enemigo</b><button class="x" data-close aria-label="Cerrar">X</button></div><div class="panelBody" id="enemyBody"></div></div></div>
 <div class="panelWrap" id="panelEditor"><div class="panel"><div class="panelHead"><b>Editor de skills</b><button class="chev" id="editorCollapseBtn" aria-label="Colapsar editor">v</button><button class="x" data-close aria-label="Cerrar">X</button></div><div class="panelBody" id="editorBody"></div></div></div>
 <div class="panelWrap" id="panelSettings"><div class="panel"><div class="panelHead"><b>Ajustes</b><button class="x" data-close aria-label="Cerrar">X</button></div><div class="panelBody" id="settingsBody"></div></div></div>
-<script src="js/meta.js?v=0.2.1"></script>
-<script type="module" src="js/game.js?v=0.2.1"></script>
+<script src="js/meta.js?v=0.2.2"></script>
+<script type="module" src="js/game.js?v=0.2.2"></script>
 <script>
 (function () {
   if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
